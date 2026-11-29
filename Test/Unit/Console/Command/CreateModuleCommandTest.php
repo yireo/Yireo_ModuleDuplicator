@@ -2,9 +2,12 @@
 
 namespace Yireo\ModuleDuplicator\Test\Unit\Console\Command;
 
+use Exception;
 use InvalidArgumentException;
+use JsonException;
 use Magento\Framework\App\State;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Yireo\ModuleDuplicator\Console\Command\CreateModuleCommand;
@@ -32,6 +35,37 @@ class CreateModuleCommandTest extends TestCase
 
         $this->assertSame(Command::FAILURE, $tester->execute(['module' => '../x_Y', 'template' => 'Yireo_Empty']));
         $this->assertStringContainsString('Invalid module name', $tester->getDisplay());
+    }
+
+    /**
+     * @dataProvider getRuntimeExceptions
+     */
+    public function testRuntimeErrorIsReported(Exception $exception): void
+    {
+        $moduleCreator = $this->createMock(ModuleCreator::class);
+        $moduleCreator->method('create')->willThrowException($exception);
+
+        $tester = $this->createTester($moduleCreator, State::MODE_DEVELOPER);
+
+        $this->assertSame(Command::FAILURE, $tester->execute(['module' => 'Foo_Bar', 'template' => 'Yireo_Empty']));
+        $this->assertStringContainsString($exception->getMessage(), $tester->getDisplay());
+    }
+
+    public static function getRuntimeExceptions(): array
+    {
+        return [
+            'runtime exception' => [new RuntimeException('Failed to write file')],
+            'json exception' => [new JsonException('Syntax error')],
+        ];
+    }
+
+    public function testCommandConfiguration(): void
+    {
+        $command = new CreateModuleCommand($this->createMock(ModuleCreator::class), $this->createMock(State::class));
+
+        $this->assertSame('yireo:module-duplicator:create', $command->getName());
+        $this->assertTrue($command->getDefinition()->getArgument('module')->isRequired());
+        $this->assertTrue($command->getDefinition()->getArgument('template')->isRequired());
     }
 
     public function testModuleIsCreated(): void

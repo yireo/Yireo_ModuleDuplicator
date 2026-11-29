@@ -3,6 +3,7 @@
 namespace Yireo\ModuleDuplicator\Test\Integration\Service;
 
 use InvalidArgumentException;
+use JsonException;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Filesystem\Driver\File;
@@ -17,6 +18,7 @@ class ModuleCreatorTest extends TestCase
     private string $templateName;
     private string $targetVendor;
     private string $targetPath;
+    private string $templatePath;
 
     protected function setUp(): void
     {
@@ -26,6 +28,7 @@ class ModuleCreatorTest extends TestCase
         $this->targetVendor = 'YireoTarget' . $suffix;
 
         $templatePath = $this->tmpDir . '/template';
+        $this->templatePath = $templatePath;
         $this->writeFile($templatePath . '/registration.php', "<?php\n'" . $this->templateName . "';\n");
         $this->writeFile($templatePath . '/etc/module.xml', '<module name="' . $this->templateName . '"/>');
         $this->writeFile($templatePath . '/Model/Foo.php', 'namespace YireoTpl' . $suffix . '\\Empty\\Model;');
@@ -120,6 +123,73 @@ class ModuleCreatorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('does not exist');
         $this->getModuleCreator()->create($this->targetVendor . '_Created', 'Magento_Catalog');
+    }
+
+    public function testDotfilesAreCopied(): void
+    {
+        $this->writeFile($this->templatePath . '/.gitignore', '/vendor');
+        $this->writeFile($this->templatePath . '/.github/workflows/ci.yml', 'module: ' . $this->templateName);
+
+        $this->getModuleCreator()->create($this->targetVendor . '_Created', $this->templateName);
+
+        $this->assertSame('/vendor', file_get_contents($this->targetPath . '/.gitignore'));
+        $this->assertSame(
+            'module: ' . $this->targetVendor . '_Created',
+            file_get_contents($this->targetPath . '/.github/workflows/ci.yml')
+        );
+    }
+
+    public function testVcsFolderIsNotCopied(): void
+    {
+        $this->writeFile($this->templatePath . '/.git/HEAD', 'ref: refs/heads/main');
+
+        $this->getModuleCreator()->create($this->targetVendor . '_Created', $this->templateName);
+
+        $this->assertFileExists($this->targetPath . '/registration.php');
+        $this->assertDirectoryDoesNotExist($this->targetPath . '/.git');
+    }
+
+    public function testNestedFoldersAreCreated(): void
+    {
+        $this->writeFile($this->templatePath . '/view/frontend/templates/deep/foo.phtml', $this->templateName);
+
+        $this->getModuleCreator()->create($this->targetVendor . '_Created', $this->templateName);
+
+        $this->assertSame(
+            $this->targetVendor . '_Created',
+            file_get_contents($this->targetPath . '/view/frontend/templates/deep/foo.phtml')
+        );
+    }
+
+    public function testNonDevKeywordsArePreserved(): void
+    {
+        $this->writeFile($this->templatePath . '/composer.json', json_encode([
+            'name' => 'foo/bar',
+            'keywords' => ['foo', 'bar'],
+        ]));
+
+        $this->getModuleCreator()->create($this->targetVendor . '_Created', $this->templateName);
+
+        $composerData = json_decode((string)file_get_contents($this->targetPath . '/composer.json'), true);
+        $this->assertSame(['foo', 'bar'], $composerData['keywords']);
+    }
+
+    public function testInvalidTemplateComposerJsonCleansUp(): void
+    {
+        $this->writeFile($this->templatePath . '/composer.json', '{invalid');
+
+        try {
+            $this->getModuleCreator()->create($this->targetVendor . '_Created', $this->templateName);
+            $this->fail('Expected an exception');
+        } catch (JsonException) {
+            $this->assertDirectoryDoesNotExist($this->targetPath);
+        }
+    }
+
+    public function testInvalidModuleNameIsRefused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->getModuleCreator()->create('foo_bar', $this->templateName);
     }
 
     private function getModuleCreator(): ModuleCreator

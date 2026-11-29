@@ -3,7 +3,9 @@
 namespace Yireo\ModuleDuplicator\Service;
 
 use InvalidArgumentException;
+use JsonException;
 use Magento\Framework\Component\ComponentRegistrar;
+use Magento\Framework\Filesystem\Driver\File;
 use RuntimeException;
 use Symfony\Component\Finder\Finder;
 
@@ -42,8 +44,25 @@ class ModuleCreator
             throw new InvalidArgumentException("Target folder \"$targetPath\" already exists");
         }
 
+        try {
+            $this->copyFiles($sourcePath, $targetPath, $sourceContext, $targetContext);
+        } catch (RuntimeException|JsonException $exception) {
+            if (is_dir($targetPath)) {
+                (new File())->deleteDirectory($targetPath);
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function copyFiles(
+        string $sourcePath,
+        string $targetPath,
+        ModuleContext $sourceContext,
+        ModuleContext $targetContext
+    ): void {
         $finder = new Finder();
-        $finder->files()->in($sourcePath);
+        $finder->files()->ignoreDotFiles(false)->ignoreVCS(true)->in($sourcePath);
 
         foreach ($finder as $file) {
             $absoluteSourcePath = $file->getRealPath();

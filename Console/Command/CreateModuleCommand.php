@@ -3,7 +3,9 @@
 namespace Yireo\ModuleDuplicator\Console\Command;
 
 use InvalidArgumentException;
+use JsonException;
 use Magento\Framework\App\State;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -40,7 +42,7 @@ class CreateModuleCommand extends Command
 
         try {
             $this->moduleCreator->create($moduleName, $templateModuleName);
-        } catch (InvalidArgumentException $exception) {
+        } catch (InvalidArgumentException|RuntimeException|JsonException $exception) {
             $output->writeln('<error>' . $exception->getMessage() . '</error>');
             return Command::FAILURE;
         }
