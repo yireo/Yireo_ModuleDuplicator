@@ -43,6 +43,13 @@ class ContentReplacerTest extends TestCase
             'other modules of vendor' => ['<module name="Yireo_Core"/>', '<module name="Yireo_Core"/>'],
             'longer module names' => ['Yireo_EmptyTwo Yireo_Empty', 'Yireo_EmptyTwo AcmeCorp_NewModule'],
             'no chained replacement' => ['Yireo_Empty Yireo\\Empty', 'AcmeCorp_NewModule AcmeCorp\\NewModule'],
+            'acl resource' => ['resource="Yireo_Empty::config"', 'resource="AcmeCorp_NewModule::config"'],
+            'template path' => ['Yireo_Empty::foo/bar.phtml', 'AcmeCorp_NewModule::foo/bar.phtml'],
+            'leading backslash' => ['new \\Yireo\\Empty\\Foo();', 'new \\AcmeCorp\\NewModule\\Foo();'],
+            'use statement' => ['use Yireo\\Empty\\Model\\Foo;', 'use AcmeCorp\\NewModule\\Model\\Foo;'],
+            'underscore suffix' => ['Yireo_Empty_suffix', 'AcmeCorp_NewModule_suffix'],
+            'binary content' => ["\x89PNG\r\n\x1A\n\x00Yireo_Empty", "\x89PNG\r\n\x1A\n\x00AcmeCorp_NewModule"],
+            'empty contents' => ['', ''],
         ];
     }
 

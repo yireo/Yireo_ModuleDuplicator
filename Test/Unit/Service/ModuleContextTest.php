@@ -28,6 +28,19 @@ class ModuleContextTest extends TestCase
         $this->assertSame('empty', $this->createContext('Yireo_Empty')->getKebabCaseName());
     }
 
+    public function testKebabCaseWithAcronyms(): void
+    {
+        $this->assertSame('a-b-c-module', $this->createContext('Foo_ABCModule')->getKebabCaseName());
+    }
+
+    public function testVendorWithDigits(): void
+    {
+        $context = $this->createContext('Acme2_Foo');
+
+        $this->assertSame('Acme2\\Foo', $context->getNamespace());
+        $this->assertSame('acme-2/magento2-foo', $context->getComposerName());
+    }
+
     public function testModulePathFallsBackToAppCode(): void
     {
         $this->assertSame('/var/www/app/code/Foo/Bar', $this->createContext('Foo_Bar')->getModulePath());

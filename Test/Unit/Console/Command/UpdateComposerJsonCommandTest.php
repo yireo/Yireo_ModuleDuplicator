@@ -92,6 +92,43 @@ class UpdateComposerJsonCommandTest extends TestCase
         $this->assertSame('{invalid', file_get_contents($this->tmpDir . '/composer.json'));
     }
 
+    /**
+     * @dataProvider getEmptyJson
+     */
+    public function testEmptyComposerJsonFails(string $json): void
+    {
+        file_put_contents($this->tmpDir . '/composer.json', $json);
+        $tester = $this->createTester($this->tmpDir);
+
+        $this->assertSame(Command::FAILURE, $tester->execute(['module' => 'Foo_Bar', '--keywords' => 'foo']));
+        $this->assertStringContainsString('composer.json empty', $tester->getDisplay());
+        $this->assertSame($json, file_get_contents($this->tmpDir . '/composer.json'));
+    }
+
+    public static function getEmptyJson(): array
+    {
+        return [
+            'empty object' => ['{}'],
+            'empty array' => ['[]'],
+            'scalar' => ['"foo"'],
+        ];
+    }
+
+    public function testMissingComposerJsonFails(): void
+    {
+        unlink($this->tmpDir . '/composer.json');
+        $tester = $this->createTester($this->tmpDir);
+
+        $this->assertSame(Command::FAILURE, $tester->execute(['module' => 'Foo_Bar', '--keywords' => 'foo']));
+        $this->assertStringContainsString('composer.json not found', $tester->getDisplay());
+    }
+
+    public function testSlashesAreNotEscaped(): void
+    {
+        $this->assertSame(Command::SUCCESS, $this->createTester($this->tmpDir)->execute(['module' => 'Foo_Bar']));
+        $this->assertStringContainsString('"foo/bar"', (string)file_get_contents($this->tmpDir . '/composer.json'));
+    }
+
     public function testProductionModeIsRefused(): void
     {
         $tester = $this->createTester($this->tmpDir, State::MODE_PRODUCTION);

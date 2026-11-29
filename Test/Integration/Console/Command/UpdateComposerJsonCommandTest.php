@@ -55,6 +55,15 @@ class UpdateComposerJsonCommandTest extends TestCase
         $this->assertStringContainsString('not found', $tester->getDisplay());
     }
 
+    public function testExistingKeywordsKeptWithoutOption(): void
+    {
+        file_put_contents($this->tmpDir . '/composer.json', '{"name": "foo/bar", "keywords": ["old"]}');
+
+        $this->assertSame(Command::SUCCESS, $this->createTester()->execute(['module' => $this->moduleName]));
+        $composerData = json_decode((string)file_get_contents($this->tmpDir . '/composer.json'), true);
+        $this->assertSame(['old'], $composerData['keywords']);
+    }
+
     private function createTester(): CommandTester
     {
         return new CommandTester(Bootstrap::getObjectManager()->create(UpdateComposerJsonCommand::class));
