@@ -19,6 +19,7 @@
         "yireo/magento2-integration-test-helper": "~0.0"
     },
     "license": "OSL-3.0",
+    "abandoned": true,
     "autoload": {
         "files": [
             "registration.php"

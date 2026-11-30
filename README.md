@@ -11,6 +11,9 @@
 </div>
 <!-- badges.specs.end -->
 
+> [!WARNING]
+> **This module is deprecated and no longer maintained.** Creating new modules from a template is now handled by the `module:create` command of the Yireo Extension Builder, which duplicates template modules from their git working copies without the need for a running Magento environment.
+
 
 **This module duplicates another given *template* module to create a brand new module**
 
