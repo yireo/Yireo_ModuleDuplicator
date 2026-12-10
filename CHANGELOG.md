@@ -5,8 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.0.5] - 10 December 2026
 ### Deprecated
 - This module is deprecated in favour of the `module:create` command of the Yireo Extension Builder
+
+### Fixed
+- Dotfiles (like .gitignore) are now copied when duplicating a module
+- A failed copy no longer leaves a partially created module behind in the target folder
+- Runtime and JSON errors are now reported by the command instead of ending in an uncaught exception
 
 ## [1.0.4] - 25 November 2026
 ### Added
